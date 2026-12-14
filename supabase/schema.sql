@@ -99,3 +99,15 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- ============================================================
+-- 显式权限授予（兼容未启用默认授权的新项目）
+-- ============================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.news_items to anon, authenticated;
+grant update (full_text_zh) on public.news_items to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, delete on public.favorites to authenticated;
+grant select, insert, delete on public.read_states to authenticated;
+grant select, insert, update on public.lesson_progress to authenticated;
+grant all on all tables in schema public to service_role;
