@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 联网权限：访问云端数据库与资讯（正式包必需） -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="ai_pm_assistant"
+        android:label="AI PM 助手"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

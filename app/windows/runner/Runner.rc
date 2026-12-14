@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.aipm" "\0"
-            VALUE "FileDescription", "ai_pm_assistant" "\0"
+            VALUE "FileDescription", "AI 产品经理学习助手" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "ai_pm_assistant" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.aipm. All rights reserved." "\0"
             VALUE "OriginalFilename", "ai_pm_assistant.exe" "\0"
-            VALUE "ProductName", "ai_pm_assistant" "\0"
+            VALUE "ProductName", "AI 产品经理学习助手" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

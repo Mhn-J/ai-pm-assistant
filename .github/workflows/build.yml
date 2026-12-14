@@ -79,7 +79,7 @@ jobs:
 
       - name: 构建网页版
         working-directory: app
-        run: flutter build web --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+        run: flutter build web --release --base-href /ai-pm-assistant/ --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
 
       - name: 部署到 GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

@@ -5,10 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/news_item.dart';
 
-/// 按需全文翻译：优先使用免费翻译接口（零成本），
+/// 按需全文翻译：使用免费翻译接口（MyMemory，支持跨域、无需密钥），
 /// 翻译结果写入云端缓存，换设备打开秒显。
+/// 免费接口有单次 500 字符与每日额度限制，长文采用分块翻译并有截断提示。
 class Translator {
-  static const int _chunkSize = 4000;
+  static const int _chunkSize = 450;
+  static const int _maxChunks = 10;
 
   /// 翻译整篇原文并缓存到云端。
   static Future<String> translateFullText(NewsItem item) async {
@@ -27,67 +29,32 @@ class Translator {
     }
 
     final translated = <String>[];
-    for (final chunk in chunks) {
-      translated.add(await _translateChunk(chunk));
+    for (final chunk in chunks.take(_maxChunks)) {
+      translated.add(await _myMemory(chunk));
     }
-    final result = translated.join('\n\n');
+    var result = translated.join('\n\n');
+    if (chunks.length > _maxChunks) {
+      result += '\n\n……（文章较长，其余部分请点击下方"查看原文"阅读）';
+    }
     await _saveCache(item.id, result);
     return result;
-  }
-
-  static Future<String> _translateChunk(String text) async {
-    // 短文本走两个免费源兜底；长文本仅 LibreTranslate（MyMemory 限制 500 字符）。
-    if (text.length <= 450) {
-      try {
-        return await _libreTranslate(text);
-      } catch (_) {
-        return _myMemory(text);
-      }
-    }
-    return _libreTranslate(text);
-  }
-
-  static Future<String> _libreTranslate(String text) async {
-    final urls = [
-      'https://translate.argosopentech.com/translate',
-      'https://libretranslate.com/translate',
-    ];
-    Object? lastError;
-    for (final url in urls) {
-      try {
-        final res = await http
-            .post(
-              Uri.parse(url),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode(
-                  {'q': text, 'source': 'en', 'target': 'zh', 'format': 'text'}),
-            )
-            .timeout(const Duration(seconds: 45));
-        if (res.statusCode != 200) {
-          throw Exception('HTTP ${res.statusCode}');
-        }
-        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        final out = (data['translatedText'] as String? ?? '').trim();
-        if (out.isEmpty) throw Exception('翻译结果为空');
-        return out;
-      } catch (e) {
-        lastError = e;
-      }
-    }
-    throw Exception('LibreTranslate 不可用: $lastError');
   }
 
   static Future<String> _myMemory(String text) async {
     final uri = Uri.parse('https://api.mymemory.translated.net/get')
         .replace(queryParameters: {'q': text, 'langpair': 'en|zh-CN'});
-    final res =
-        await http.get(uri).timeout(const Duration(seconds: 45));
-    if (res.statusCode != 200) throw Exception('MyMemory HTTP ${res.statusCode}');
+    final res = await http.get(uri).timeout(const Duration(seconds: 45));
+    if (res.statusCode != 200) {
+      throw Exception('翻译服务繁忙（HTTP ${res.statusCode}），请稍后再试');
+    }
     final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    if (data['quotaFinished'] == true) {
+      throw Exception('今日免费翻译额度已用完，明天自动恢复（可先看中文摘要）');
+    }
     final translated = (data['responseData'] as Map<String, dynamic>?)?['translatedText']
             as String? ??
         '';
-    if (translated.isEmpty) throw Exception('MyMemory 返回为空');
+    if (translated.isEmpty) throw Exception('翻译结果为空，请稍后再试');
     return translated.trim();
   }
 
