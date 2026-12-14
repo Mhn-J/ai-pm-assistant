@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
-import 'screens/not_configured_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,7 +45,8 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppConfig.isConfigured) return const NotConfiguredScreen();
+    // 未配置云端时进入演示模式：展示示例资讯，便于预览界面
+    if (!AppConfig.isConfigured) return const HomeShell();
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {

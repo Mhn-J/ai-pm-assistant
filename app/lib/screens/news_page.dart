@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../models/news_item.dart';
 import '../services/news_repository.dart';
 import '../widgets/news_card.dart';
@@ -99,6 +100,19 @@ class _NewsPageState extends State<NewsPage>
     super.build(context);
     return Column(
       children: [
+        if (!AppConfig.isConfigured)
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              '演示模式 · 正在展示示例数据，接入云端后即为真实每日资讯',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+                  ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: TextField(

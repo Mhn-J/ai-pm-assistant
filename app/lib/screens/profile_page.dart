@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../services/news_repository.dart';
 
 /// 我的页：账号信息、同步说明、退出登录。
@@ -53,7 +54,9 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = AppConfig.isConfigured
+        ? Supabase.instance.client.auth.currentUser
+        : null;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -140,12 +143,13 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed: () async {
-            await Supabase.instance.client.auth.signOut();
-          },
-          child: const Text('退出登录'),
-        ),
+        if (AppConfig.isConfigured)
+          OutlinedButton(
+            onPressed: () async {
+              await Supabase.instance.client.auth.signOut();
+            },
+            child: const Text('退出登录'),
+          ),
         const SizedBox(height: 12),
         Center(
           child: Text(

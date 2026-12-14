@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
+import '../data/demo_data.dart';
 import '../models/news_item.dart';
 
 /// 数据仓库：资讯、收藏、已读、用户资料。所有数据都来自云端 Supabase，
@@ -8,7 +10,8 @@ class NewsRepository {
   static const int pageSize = 30;
   static final SupabaseClient _client = Supabase.instance.client;
 
-  static String get _userId => _client.auth.currentUser?.id ?? '';
+  static String get _userId =>
+      AppConfig.isConfigured ? (_client.auth.currentUser?.id ?? '') : '';
 
   /// 获取资讯列表，支持分类、搜索、翻页、只看收藏。
   static Future<List<NewsItem>> fetchNews({
@@ -17,6 +20,10 @@ class NewsRepository {
     bool favoritesOnly = false,
     int page = 0,
   }) async {
+    // 演示模式：未配置云端连接时展示示例数据，便于预览界面
+    if (!AppConfig.isConfigured) {
+      return favoritesOnly ? const [] : DemoData.items();
+    }
     final uid = _userId;
     if (uid.isEmpty) return const [];
 

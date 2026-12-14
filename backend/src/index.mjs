@@ -131,14 +131,25 @@ async function main() {
   const items = [];
   const failed = [];
   for (const feed of feeds) {
-    try {
-      const parsed = await parser.parseURL(feed.url);
-      const list = (parsed.items || []).map((it) => ({ ...it, feed }));
+    let list = null;
+    let lastError = null;
+    // 网络抖动时重试一次
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const parsed = await parser.parseURL(feed.url);
+        list = (parsed.items || []).map((it) => ({ ...it, feed }));
+        break;
+      } catch (e) {
+        lastError = e;
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    if (list) {
       items.push(...list);
       console.log(`[ok] ${feed.source}: ${list.length} 条`);
-    } catch (e) {
-      failed.push(`${feed.source}: ${e.message}`);
-      console.warn(`[fail] ${feed.source}: ${e.message}`);
+    } else {
+      failed.push(`${feed.source}: ${lastError?.message}`);
+      console.warn(`[fail] ${feed.source}: ${lastError?.message}`);
     }
   }
 

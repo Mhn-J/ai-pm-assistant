@@ -2,8 +2,11 @@ import 'package:ai_pm_assistant/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('未注入云端参数时显示本地预览模式', (WidgetTester tester) async {
+  testWidgets('未配置云端参数时进入演示模式并展示示例资讯', (WidgetTester tester) async {
     await tester.pumpWidget(const AiPmApp());
-    expect(find.text('本地预览模式'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('演示模式'), findsOneWidget);
+    expect(find.textContaining('AI 十大趋势'), findsOneWidget);
   });
 }
