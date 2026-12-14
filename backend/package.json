@@ -1,0 +1,14 @@
+{
+  "name": "ai-pm-news-fetcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 产品经理学习助手：每日资讯抓取与英文自动翻译",
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "rss-parser": "^3.13.0"
+  }
+}

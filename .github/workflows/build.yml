@@ -1,0 +1,93 @@
+name: 构建三端安装包
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: 获取依赖
+        working-directory: app
+        run: flutter pub get
+
+      - name: 运行测试
+        working-directory: app
+        run: flutter test
+
+      - name: 构建安卓 APK
+        working-directory: app
+        run: flutter build apk --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-pm-assistant-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: 获取依赖
+        working-directory: app
+        run: flutter pub get
+
+      - name: 构建 Windows 桌面版
+        working-directory: app
+        run: flutter build windows --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: 打包为 zip
+        shell: pwsh
+        run: Compress-Archive -Path app\build\windows\x64\runner\Release\* -DestinationPath ai-pm-assistant-windows.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-pm-assistant-windows
+          path: ai-pm-assistant-windows.zip
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: 获取依赖
+        working-directory: app
+        run: flutter pub get
+
+      - name: 构建网页版
+        working-directory: app
+        run: flutter build web --release --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: 部署到 GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: app/build/web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-pm-assistant-web
+          path: app/build/web

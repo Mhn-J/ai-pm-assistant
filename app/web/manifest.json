@@ -1,0 +1,35 @@
+{
+    "name": "AI 产品经理学习助手",
+    "short_name": "AI PM 助手",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F7F8FC",
+    "theme_color": "#4F6DF5",
+    "description": "小白学习 AI 产品经理：每日 AI 资讯自动更新，英文自动翻译，三端同步。",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

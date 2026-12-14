@@ -1,0 +1,15 @@
+{
+  "feeds": [
+    { "url": "https://www.qbitai.com/feed", "source": "量子位", "category": "行业动态", "lang": "zh" },
+    { "url": "https://www.ifanr.com/feed", "source": "爱范儿", "category": "行业动态", "lang": "zh" },
+    { "url": "https://sspai.com/feed", "source": "少数派", "category": "行业动态", "lang": "zh" },
+    { "url": "https://www.geekpark.net/rss", "source": "极客公园", "category": "行业动态", "lang": "zh" },
+    { "url": "https://www.infoq.cn/feed", "source": "InfoQ中文", "category": "技术前沿", "lang": "zh" },
+    { "url": "https://www.tmtpost.com/rss.xml", "source": "钛媒体", "category": "行业动态", "lang": "zh" },
+    { "url": "https://www.leiphone.com/feed", "source": "雷峰网", "category": "行业动态", "lang": "zh" },
+    { "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "source": "TechCrunch AI", "category": "海外动态", "lang": "en" },
+    { "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "source": "The Verge AI", "category": "海外动态", "lang": "en" },
+    { "url": "https://openai.com/news/rss.xml", "source": "OpenAI", "category": "产品发布", "lang": "en" },
+    { "url": "https://blog.google/technology/ai/rss/", "source": "Google AI", "category": "产品发布", "lang": "en" }
+  ]
+}

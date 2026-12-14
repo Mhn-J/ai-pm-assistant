@@ -1,0 +1,24 @@
+name: ai_pm_assistant
+description: AI 产品经理学习助手 - 面向小白学习 AI 产品经理的三端应用（安卓 / Windows / 网页）
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  url_launcher: ^6.3.0
+  http: ^1.2.0
+  intl: ^0.19.0
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
