@@ -17,6 +17,7 @@ class ModuleLessonsPage extends StatefulWidget {
 
 class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
   List<Lesson> _lessons = const [];
+  int _missing = 0;
   Set<String> _completed = {};
   bool _loaded = false;
 
@@ -27,11 +28,21 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
   }
 
   Future<void> _load() async {
-    final lessons = await ContentLoader.lessonsOf(widget.module);
+    // 内容分批生产期间，缺失的课程文件优雅跳过并提示
+    final lessons = <Lesson>[];
+    var missing = 0;
+    for (final id in widget.module.lessons) {
+      try {
+        lessons.add(await ContentLoader.lesson(id));
+      } catch (_) {
+        missing++;
+      }
+    }
     final completed = await LearningRepository.completedLessons();
     if (!mounted) return;
     setState(() {
       _lessons = lessons;
+      _missing = missing;
       _completed = completed;
       _loaded = true;
     });
@@ -48,8 +59,22 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
               onRefresh: _load,
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: _lessons.length,
+                itemCount: _lessons.length + (_missing > 0 ? 1 : 0),
                 itemBuilder: (context, i) {
+                  if (i >= _lessons.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        '本模块还有 $_missing 课内容生产中，应用更新后即可学习',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(
+                                color: Theme.of(context).colorScheme.outline),
+                      ),
+                    );
+                  }
                   final lesson = _lessons[i];
                   final done = _completed.contains(lesson.id);
                   return Card(

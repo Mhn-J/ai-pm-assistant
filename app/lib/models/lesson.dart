@@ -105,6 +105,8 @@ class Lesson {
     required this.terms,
     required this.quiz,
     this.task,
+    this.level = 'required',
+    this.keywords = const [],
   });
 
   final String id;
@@ -117,6 +119,10 @@ class Lesson {
   final List<String> terms;
   final List<QuizItem> quiz;
   final TaskItem? task;
+  final String level;
+  final List<String> keywords;
+
+  bool get isRequired => level != 'advanced';
 
   factory Lesson.fromJson(Map<String, dynamic> j) => Lesson(
         id: j['id'] as String? ?? '',
@@ -139,6 +145,9 @@ class Lesson {
         task: j['task'] == null
             ? null
             : TaskItem.fromJson((j['task'] as Map).cast<String, dynamic>()),
+        level: j['level'] as String? ?? 'required',
+        keywords:
+            (j['keywords'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       );
 }
 
