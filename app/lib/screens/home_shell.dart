@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'favorites_page.dart';
+import 'home_page.dart';
+import 'learn_page.dart';
 import 'news_page.dart';
 import 'profile_page.dart';
 
@@ -14,11 +16,17 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  static const _titles = ['今日资讯', '我的收藏', '我的'];
+  static const _titles = ['今日', '学习', '资讯', '收藏', '我的'];
 
   @override
   Widget build(BuildContext context) {
-    const pages = <Widget>[NewsPage(), FavoritesPage(), ProfilePage()];
+    const pages = <Widget>[
+      HomePage(),
+      LearnPage(),
+      NewsPage(),
+      FavoritesPage(),
+      ProfilePage(),
+    ];
     final wide = MediaQuery.of(context).size.width >= 800;
 
     if (wide) {
@@ -31,14 +39,24 @@ class _HomeShellState extends State<HomeShell> {
               labelType: NavigationRailLabelType.all,
               destinations: const [
                 NavigationRailDestination(
+                  icon: Icon(Icons.today_outlined),
+                  selectedIcon: Icon(Icons.today),
+                  label: Text('今日'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.school_outlined),
+                  selectedIcon: Icon(Icons.school),
+                  label: Text('学习'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.article_outlined),
                   selectedIcon: Icon(Icons.article),
-                  label: Text('今日资讯'),
+                  label: Text('资讯'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.star_outline),
                   selectedIcon: Icon(Icons.star),
-                  label: Text('我的收藏'),
+                  label: Text('收藏'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.person_outline),
@@ -61,6 +79,14 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
+          NavigationDestination(
+              icon: Icon(Icons.today_outlined),
+              selectedIcon: Icon(Icons.today),
+              label: '今日'),
+          NavigationDestination(
+              icon: Icon(Icons.school_outlined),
+              selectedIcon: Icon(Icons.school),
+              label: '学习'),
           NavigationDestination(
               icon: Icon(Icons.article_outlined),
               selectedIcon: Icon(Icons.article),

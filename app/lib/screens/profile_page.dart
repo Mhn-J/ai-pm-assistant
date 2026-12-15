@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../services/learning_repository.dart';
 import '../services/news_repository.dart';
 
 /// 我的页：账号信息、同步说明、退出登录。
@@ -16,18 +17,48 @@ class _ProfilePageState extends State<ProfilePage> {
   String _displayName = '';
   bool _loaded = false;
   bool _editing = false;
+  String _goalTier = 'job';
+  int _dailyMinutes = 60;
+  String _deepseekKey = '';
+  bool _savingSettings = false;
   final _nameController = TextEditingController();
+  final _keyController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _load();
+      final s = await LearningRepository.settings();
+      if (mounted) {
+        setState(() {
+          _goalTier = s['goal_tier'] as String? ?? 'job';
+          _dailyMinutes = (s['daily_minutes'] as num?)?.toInt() ?? 60;
+          _deepseekKey = s['deepseek_key'] as String? ?? '';
+        });
+        _keyController.text = _deepseekKey;
+      }
+    });
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _keyController.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveSettings() async {
+    setState(() => _savingSettings = true);
+    await LearningRepository.saveSettings(
+      goalTier: _goalTier,
+      dailyMinutes: _dailyMinutes,
+      deepseekKey: _keyController.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _savingSettings = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('学习设置已保存')));
   }
 
   Future<void> _load() async {
@@ -71,6 +102,61 @@ class _ProfilePageState extends State<ProfilePage> {
             user?.email ?? '',
             style:
                 theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('学习设置',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _goalTier,
+                  decoration: const InputDecoration(
+                      labelText: '学习目标', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(
+                        value: 'job', child: Text('求职冲刺（3 个月）')),
+                    DropdownMenuItem(value: 'basic', child: Text('系统入门')),
+                    DropdownMenuItem(value: 'fun', child: Text('兴趣探索')),
+                  ],
+                  onChanged: (v) => setState(() => _goalTier = v ?? 'job'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  initialValue: _dailyMinutes,
+                  decoration: const InputDecoration(
+                      labelText: '每日学习时长', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 20, child: Text('20 分钟')),
+                    DropdownMenuItem(value: 40, child: Text('40 分钟')),
+                    DropdownMenuItem(value: 60, child: Text('60 分钟')),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _dailyMinutes = v ?? 60),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _keyController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'DeepSeek API Key（可选，用于 AI 批改与导师）',
+                    helperText: '仅保存在你自己的云端数据里，别人看不到',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _savingSettings ? null : _saveSettings,
+                  child: Text(_savingSettings ? '保存中…' : '保存学习设置'),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -136,8 +222,8 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               ListTile(
                 leading: Icon(Icons.school_outlined),
-                title: Text('学习中心即将上线'),
-                subtitle: Text('第 2 期将上线 AI 产品经理系统课程（7 大模块）'),
+                title: Text('学习中心'),
+                subtitle: Text('课程、地图、打卡、术语词典与实战作品集'),
               ),
             ],
           ),
