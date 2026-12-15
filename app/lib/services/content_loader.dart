@@ -43,6 +43,16 @@ class ContentLoader {
     });
   }
 
+  static Future<Exam?> exam(String moduleId) async {
+    try {
+      final raw =
+          await rootBundle.loadString('assets/learning/exams/$moduleId.json');
+      return Exam.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<List<Lesson>> lessonsOf(ModuleInfo module) async {
     final list = <Lesson>[];
     for (final id in module.lessons) {

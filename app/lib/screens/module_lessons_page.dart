@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/lesson.dart';
 import '../services/content_loader.dart';
 import '../services/learning_repository.dart';
+import 'exam_page.dart';
 import 'lesson_page.dart';
 
 /// 模块内课时列表页。
@@ -52,7 +53,26 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('模块 ${widget.module.id} · ${widget.module.title}')),
+      appBar: AppBar(
+        title: Text('模块 ${widget.module.id} · ${widget.module.title}'),
+        actions: [
+          IconButton(
+            tooltip: '结业测验',
+            icon: const Icon(Icons.assignment_turned_in_outlined),
+            onPressed: () async {
+              final exam = await ContentLoader.exam('${widget.module.id}');
+              if (!mounted) return;
+              if (exam == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('本模块测验内容生产中')));
+                return;
+              }
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ExamPage(exam: exam)));
+            },
+          ),
+        ],
+      ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

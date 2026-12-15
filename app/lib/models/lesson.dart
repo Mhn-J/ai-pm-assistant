@@ -198,3 +198,29 @@ class TermEntry {
         analogy: j['analogy'] as String? ?? '',
       );
 }
+
+/// 模块结业测验。
+class Exam {
+  const Exam({
+    required this.module,
+    required this.title,
+    required this.passScore,
+    required this.questions,
+  });
+
+  final int module;
+  final String title;
+  final double passScore;
+  final List<QuizItem> questions;
+
+  factory Exam.fromJson(Map<String, dynamic> j) => Exam(
+        module: (j['module'] as num?)?.toInt() ?? 0,
+        title: j['title'] as String? ?? '结业测验',
+        passScore: (j['passScore'] as num?)?.toDouble() ?? 0.7,
+        questions: (j['questions'] as List?)
+                ?.map((e) =>
+                    QuizItem.fromJson((e as Map).cast<String, dynamic>()))
+                .toList() ??
+            const [],
+      );
+}
