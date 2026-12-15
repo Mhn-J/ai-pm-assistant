@@ -3,12 +3,22 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/lesson.dart';
+import '../models/project.dart';
 
 /// 课程内容加载器：内容以 JSON 资产随 App 发布，云端只存进度。
 class ContentLoader {
   static List<ModuleInfo>? _modules;
   static List<TermEntry>? _terms;
+  static List<WorkshopProject>? _projects;
   static final Map<String, Future<Lesson>> _lessons = {};
+
+  static Future<List<WorkshopProject>> projects() async {
+    _projects ??= _parseList(
+      await rootBundle.loadString('assets/learning/projects.json'),
+      WorkshopProject.fromJson,
+    );
+    return _projects!;
+  }
 
   static Future<List<ModuleInfo>> modules() async {
     _modules ??= _parseList(

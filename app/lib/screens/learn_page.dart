@@ -5,6 +5,7 @@ import '../services/content_loader.dart';
 import '../services/learning_repository.dart';
 import 'dictionary_page.dart';
 import 'module_lessons_page.dart';
+import 'workshop_page.dart';
 
 /// 学习页：学习地图（模块列表 + 进度）+ 词典入口。
 class LearnPage extends StatefulWidget {
@@ -59,6 +60,12 @@ class _LearnPageState extends State<LearnPage> {
                   style: theme.textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.w700)),
               const Spacer(),
+              IconButton(
+                tooltip: '实战工作坊',
+                icon: const Icon(Icons.workspace_premium_outlined),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const WorkshopPage())),
+              ),
               IconButton(
                 tooltip: 'AI 术语词典',
                 icon: const Icon(Icons.menu_book_outlined),
