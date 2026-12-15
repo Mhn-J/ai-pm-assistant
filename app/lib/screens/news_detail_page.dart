@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/lesson.dart';
 import '../models/news_item.dart';
+import '../services/content_loader.dart';
 import '../services/news_repository.dart';
 import '../services/translator.dart';
 import '../utils/time_format.dart';
@@ -21,6 +23,7 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
   bool _translating = false;
   String? _translatedText;
   String? _translateError;
+  List<TermEntry> _related = const [];
 
   @override
   void initState() {
@@ -29,6 +32,49 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
     final cached = widget.item.fullTextZh;
     _translatedText =
         (cached != null && cached.trim().isNotEmpty) ? cached : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRelated());
+  }
+
+  /// 资讯 ↔ 词典联动：识别标题/摘要里出现的术语。
+  Future<void> _loadRelated() async {
+    try {
+      final terms = await ContentLoader.terms();
+      final text =
+          '${_item.displayTitle} ${_item.displaySummary} ${_item.summary}';
+      final matched = <TermEntry>[];
+      for (final t in terms) {
+        final word = t.word.replaceAll(RegExp(r'（.*?）'), '').trim();
+        if (word.length >= 2 && text.contains(word)) matched.add(t);
+        if (matched.length >= 6) break;
+      }
+      if (mounted) setState(() => _related = matched);
+    } catch (_) {
+      // 词典不可用时静默跳过
+    }
+  }
+
+  void _showTerm(TermEntry t) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('📖 ${t.word}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t.explain, style: const TextStyle(height: 1.5)),
+            const SizedBox(height: 8),
+            Text('💡 ${t.analogy}',
+                style: TextStyle(
+                    color: Theme.of(ctx).colorScheme.outline, height: 1.4)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(), child: const Text('知道了')),
+        ],
+      ),
+    );
   }
 
   Future<void> _translate() async {
@@ -120,6 +166,23 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
             ),
             const SizedBox(height: 16),
+          ],
+          if (_related.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('相关术语（点击查看解释）',
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(color: theme.colorScheme.primary)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: _related
+                  .map((t) => ActionChip(
+                        label: Text(t.word),
+                        onPressed: () => _showTerm(t),
+                      ))
+                  .toList(),
+            ),
           ],
           if (_item.lang == 'en') ...[
             Card(
