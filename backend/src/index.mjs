@@ -39,6 +39,16 @@ const CATEGORY_RULES = [
   [/发布|上线|推出|更新|公测|内测|launch/i, '产品发布'],
 ];
 
+// 通用源（非 AI 专属）的相关性过滤关键词
+const AI_KEYWORDS = [
+  /人工智能/, /大模型/, /gpt/i, /claude/i, /openai/i, /gemini/i, /智能体/,
+  /agent/i, /机器人/, /芯片/, /算力/, /aigc/i, /生成式/, /多模态/, /提示词/,
+  /机器学习/, /深度学习/, /llm/i, /自动驾驶/, /具身智能/, /文心/, /通义/,
+  /豆包/, /kimi/i, /可灵/, /sora/i, /midjourney/i, /cursor/i, /copilot/i, /智能/,
+];
+
+const isAiRelevant = (text) => AI_KEYWORDS.some((re) => re.test(text || ''));
+
 const detectLang = (text) => (HAN.test(text || '') ? 'zh' : 'en');
 
 function categorize(title, fallback) {
@@ -87,6 +97,27 @@ async function translateWithDeepseek(texts) {
   const m = content.match(/\[[\s\S]*\]/);
   const parsed = JSON.parse(m ? m[0] : content);
   return new Map(parsed.map((x) => [x.id, x]));
+}
+
+async function translateWithGoogle(texts) {
+  const out = new Map();
+  for (const t of texts) {
+    try {
+      const q = `${t.title}\n|||\n${(t.summary || '').slice(0, 500)}`;
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const translated = (data?.[0] || []).map((x) => x?.[0] ?? '').join('');
+      const [titleZh, summaryZh] = translated.split('|||');
+      if (titleZh && titleZh.trim()) {
+        out.set(t.id, { title: titleZh.trim(), summary: (summaryZh || '').trim() });
+      }
+    } catch {
+      // 单条失败不影响整体
+    }
+  }
+  return out;
 }
 
 async function translateWithMyMemory(texts) {
@@ -145,8 +176,14 @@ async function main() {
       }
     }
     if (list) {
-      items.push(...list);
-      console.log(`[ok] ${feed.source}: ${list.length} 条`);
+      const items2 = list
+        .map((it) => ({ ...it, feed }))
+        .filter((it) => {
+          if (feed.filter !== 'ai') return true;
+          return isAiRelevant(`${it.title || ''} ${it.contentSnippet || ''}`);
+        });
+      items.push(...items2);
+      console.log(`[ok] ${feed.source}: ${items2.length} 条${list.length !== items2.length ? `（过滤 ${list.length - items2.length} 条无关）` : ''}`);
     } else {
       failed.push(`${feed.source}: ${lastError?.message}`);
       console.warn(`[fail] ${feed.source}: ${lastError?.message}`);
@@ -175,7 +212,7 @@ async function main() {
       TRANSLATE_PROVIDER === 'auto'
         ? DEEPSEEK_API_KEY
           ? 'deepseek'
-          : 'mymemory'
+          : 'google'
         : TRANSLATE_PROVIDER;
     if (provider === 'none') {
       console.log('[翻译] 已关闭');
@@ -186,11 +223,23 @@ async function main() {
           title: it.title,
           summary: it.contentSnippet || it.summary || '',
         }));
-        translatedMap =
-          provider === 'deepseek'
-            ? await translateWithDeepseek(payload)
-            : await translateWithMyMemory(payload);
-        console.log(`[翻译] ${provider}: ${translatedMap.size}/${enItems.length} 条`);
+        if (provider === 'deepseek') {
+          translatedMap = await translateWithDeepseek(payload);
+        } else if (provider === 'google') {
+          translatedMap = await translateWithGoogle(payload);
+        } else {
+          translatedMap = await translateWithMyMemory(payload);
+        }
+        // 免费引擎补漏：未翻译成功的条目用另一引擎再试
+        if (provider !== 'deepseek' && translatedMap.size < payload.length) {
+          const missing = payload.filter((p) => !translatedMap.has(p.id));
+          const extra =
+            provider === 'google'
+              ? await translateWithMyMemory(missing)
+              : await translateWithGoogle(missing);
+          for (const [k, v] of extra) translatedMap.set(k, v);
+        }
+        console.log(`[翻译] ${provider}: ${translatedMap.size}/${payload.length} 条`);
       } catch (e) {
         console.warn(`[翻译失败] ${provider}: ${e.message}，英文条目将保留原文`);
       }
