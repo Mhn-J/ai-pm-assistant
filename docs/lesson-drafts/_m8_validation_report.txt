@@ -1,9 +1,0 @@
-8.1 | JD 解读与岗位选择：别被岗位名字骗了 | chars=1848 | blocks=8 | quiz=4 | terms=4 | kw=5 | ERRORS: chars=1848
-8.2 | 简历与作品集：把 10 件作品变成敲门砖 | chars=1826 | blocks=8 | quiz=4 | terms=5 | kw=5 | ERRORS: chars=1826
-8.3 | 面试题库：产品题 | chars=1963 | blocks=8 | quiz=4 | terms=6 | kw=5 | ERRORS: chars=1963
-8.4 | 面试题库：技术题 | chars=1992 | blocks=8 | quiz=4 | terms=6 | kw=6 | ERRORS: chars=1992
-8.5 | 面试题库：行为题与 STAR | chars=2019 | blocks=8 | quiz=4 | terms=4 | kw=5 | ERRORS: chars=2019
-8.6 | 白板与 Case 面试：边想边讲的考试 | chars=1904 | blocks=8 | quiz=4 | terms=6 | kw=5 | ERRORS: chars=1904
-8.7 | 谈薪与 Offer 选择 | chars=2017 | blocks=8 | quiz=4 | terms=3 | kw=5 | ERRORS: chars=2017
-8.8 | 入职 90 天生存指南 | chars=1951 | blocks=8 | quiz=4 | terms=6 | kw=5 | ERRORS: chars=1951
-HAS ERRORS
