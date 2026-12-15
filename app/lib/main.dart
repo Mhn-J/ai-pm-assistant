@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/content_updater.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,6 +13,11 @@ Future<void> main() async {
       url: AppConfig.supabaseUrl,
       publishableKey: AppConfig.supabaseAnonKey,
     );
+  }
+  // 恢复本地缓存内容，并后台检查内容热更新
+  await ContentUpdater.restoreRoot();
+  if (AppConfig.isConfigured) {
+    ContentUpdater.checkAndUpdate();
   }
   runApp(const AiPmApp());
 }

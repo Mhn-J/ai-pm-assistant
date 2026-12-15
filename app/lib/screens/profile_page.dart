@@ -1,7 +1,13 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
+import '../services/content_loader.dart';
+import '../services/content_updater.dart';
 import '../services/learning_repository.dart';
 import '../services/news_repository.dart';
 
@@ -21,6 +27,10 @@ class _ProfilePageState extends State<ProfilePage> {
   int _dailyMinutes = 60;
   String _deepseekKey = '';
   bool _savingSettings = false;
+  String _appVersion = '';
+  int _contentLocal = 0;
+  Map<String, dynamic>? _manifest;
+  bool _checking = false;
   final _nameController = TextEditingController();
   final _keyController = TextEditingController();
 
@@ -38,6 +48,15 @@ class _ProfilePageState extends State<ProfilePage> {
         });
         _keyController.text = _deepseekKey;
       }
+      // 版本与内容更新信息
+      try {
+        final info = await PackageInfo.fromPlatform();
+        if (mounted) setState(() => _appVersion = info.version);
+      } catch (_) {}
+      final local = await ContentUpdater.localVersion();
+      if (mounted) setState(() => _contentLocal = local);
+      final manifest = await ContentUpdater.manifest();
+      if (mounted) setState(() => _manifest = manifest);
     });
   }
 
@@ -59,6 +78,47 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _savingSettings = false);
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('学习设置已保存')));
+  }
+
+  Future<void> _checkContentUpdate() async {
+    setState(() => _checking = true);
+    final updated = await ContentUpdater.checkAndUpdate();
+    ContentLoader.resetCache();
+    final local = await ContentUpdater.localVersion();
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _contentLocal = local;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(updated ? '🎉 课程内容已更新到最新版！' : '已是最新内容，无需更新')));
+  }
+
+  Future<void> _downloadLatestApp() async {
+    final m = _manifest;
+    String? url;
+    if (m != null) {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        url = m['apkUrl'] as String?;
+      } else if (defaultTargetPlatform == TargetPlatform.windows) {
+        url = m['windowsUrl'] as String?;
+      }
+    }
+    if (url == null || url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('暂未发布新版本安装包，当前已是最新版')));
+      return;
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('正在下载最新安装包，请稍候…')));
+      final ok = await ContentUpdater.downloadAndInstallApk(url);
+      if (!ok && mounted) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+    } else {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    }
   }
 
   Future<void> _load() async {
@@ -207,6 +267,74 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
           ),
         ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text('更新中心',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    Icon(Icons.system_update_alt,
+                        color: theme.colorScheme.primary),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '应用版本 ${_appVersion.isEmpty ? '-' : _appVersion}'
+                  ' · 内容版本 v${_contentLocal}'
+                  '${_manifest != null ? '（云端 v${_manifest!['version']}）' : ''}',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.outline),
+                ),
+                if (_manifest != null &&
+                    (_manifest!['notes'] as String?)?.isNotEmpty == true) ...[
+                  const SizedBox(height: 6),
+                  Text('📝 ${_manifest!['notes']}',
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _checking ? null : _checkContentUpdate,
+                        icon: _checking
+                            ? const SizedBox(
+                                height: 14,
+                                width: 14,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2))
+                            : const Icon(Icons.refresh),
+                        label: Text(_checking ? '更新中…' : '检查内容更新'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _downloadLatestApp,
+                        icon: const Icon(Icons.download),
+                        label: const Text('下载最新安装包'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '课程内容更新会自动推送；应用新版本可在此一键下载安装',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.outline),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         const Card(
           child: Column(
             children: [
