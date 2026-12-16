@@ -5,6 +5,7 @@ import 'config.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/content_updater.dart';
+import 'services/learning_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,8 @@ Future<void> main() async {
   if (AppConfig.isConfigured) {
     ContentUpdater.checkAndUpdate();
   }
+  // 预加载全局学习状态
+  LearningState.instance.init();
   runApp(const AiPmApp());
 }
 

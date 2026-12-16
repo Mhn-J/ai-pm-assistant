@@ -119,11 +119,11 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
               _item.isFavorite ? Icons.star : Icons.star_outline,
               color: _item.isFavorite ? Colors.amber : null,
             ),
-            onPressed: () async {
-              final fav = await NewsRepository.toggleFavorite(_item);
-              if (mounted) {
-                setState(() => _item = _item.copyWith(isFavorite: fav));
-              }
+            onPressed: () {
+              // 乐观更新：立即切换收藏状态，云端后台同步
+              final prev = _item.isFavorite;
+              setState(() => _item = _item.copyWith(isFavorite: !prev));
+              NewsRepository.toggleFavorite(_item.copyWith(isFavorite: prev));
             },
           ),
         ],

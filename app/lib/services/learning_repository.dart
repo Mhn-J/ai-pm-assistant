@@ -126,6 +126,36 @@ class LearningRepository {
     }
   }
 
+  static Future<int> todayMinutes() async {
+    if (!_configured) return 0;
+    final uid = _userId;
+    if (uid.isEmpty) return 0;
+    try {
+      final row = await _client
+          .from('checkins')
+          .select('minutes')
+          .eq('user_id', uid)
+          .eq('check_date', _today())
+          .maybeSingle();
+      return ((row as Map?)?['minutes'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  static Future<void> addMinutesToToday(int minutes) async {
+    if (!_configured) return;
+    final uid = _userId;
+    if (uid.isEmpty) return;
+    try {
+      final current = await todayMinutes();
+      await _client.from('checkins').upsert(
+          {'user_id': uid, 'check_date': _today(), 'minutes': current + minutes});
+    } catch (_) {
+      // 静默降级
+    }
+  }
+
   static String _today() => _fmt(DateTime.now());
   static String _fmt(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

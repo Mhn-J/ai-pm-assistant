@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/lesson.dart';
 import '../services/content_loader.dart';
-import '../services/learning_repository.dart';
+import '../services/learning_state.dart';
 import 'exam_page.dart';
 import 'lesson_page.dart';
 
@@ -26,6 +26,19 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    LearningState.instance.addListener(_onState);
+  }
+
+  @override
+  void dispose() {
+    LearningState.instance.removeListener(_onState);
+    super.dispose();
+  }
+
+  void _onState() {
+    if (mounted) {
+      setState(() => _completed = LearningState.instance.completed);
+    }
   }
 
   Future<void> _load() async {
@@ -39,12 +52,11 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
         missing++;
       }
     }
-    final completed = await LearningRepository.completedLessons();
     if (!mounted) return;
     setState(() {
       _lessons = lessons;
       _missing = missing;
-      _completed = completed;
+      _completed = LearningState.instance.completed;
       _loaded = true;
     });
   }
@@ -123,7 +135,6 @@ class _ModuleLessonsPageState extends State<ModuleLessonsPage> {
                       onTap: () async {
                         await Navigator.of(context).push(MaterialPageRoute(
                             builder: (_) => LessonPage(lesson: lesson)));
-                        _load();
                       },
                     ),
                   );

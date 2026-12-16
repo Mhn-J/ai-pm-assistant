@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/lesson.dart';
-import '../services/learning_repository.dart';
+import '../services/content_loader.dart';
+import '../services/learning_state.dart';
 
 /// 课程阅读页：六段式内容渲染 + 术语卡 + 随堂小测 + 实操任务。
 class LessonPage extends StatefulWidget {
@@ -17,7 +20,28 @@ class _LessonPageState extends State<LessonPage> {
   final Map<int, int> _answers = {}; // 题目下标 -> 所选答案下标
   final Map<int, bool> _checked = {}; // 是否已判分
   bool _done = false;
-  bool _saving = false;
+  final Stopwatch _watch = Stopwatch();
+  Timer? _timer;
+  int _elapsedMin = 0;
+  String? _nextId;
+
+  @override
+  void initState() {
+    super.initState();
+    _watch.start();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() => _elapsedMin = _watch.elapsed.inMinutes);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _watch.stop();
+    final m = _watch.elapsed.inMinutes;
+    if (m > 0) LearningState.instance.addMinutes(m);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +51,13 @@ class _LessonPageState extends State<LessonPage> {
       appBar: AppBar(
         title: Text('第 ${lesson.id} 课'),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Chip(
+              avatar: const Icon(Icons.timer_outlined, size: 16),
+              label: Text('本次 $_elapsedMin 分钟'),
+            ),
+          ),
           if (_done)
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -110,13 +141,30 @@ class _LessonPageState extends State<LessonPage> {
             _TaskView(task: lesson.task!),
           ],
           const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: _saving ? null : _markDone,
-            icon: Icon(_done ? Icons.check : Icons.flag_outlined),
-            label: Text(_done ? '已完成本节' : '标记完成，继续下一课'),
-            style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14)),
-          ),
+          if (!_done)
+            FilledButton.icon(
+              onPressed: _markDone,
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('标记完成，继续下一课'),
+              style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14)),
+            )
+          else ...[
+            FilledButton.icon(
+              onPressed: _nextId == null ? null : _goNext,
+              icon: const Icon(Icons.arrow_forward),
+              label: Text(_nextId != null
+                  ? '下一课（第 $_nextId 课）'
+                  : '全部学完，去工作坊做作品吧！'),
+              style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14)),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('返回列表'),
+            ),
+          ],
           const SizedBox(height: 24),
         ],
       ),
@@ -200,16 +248,35 @@ class _LessonPageState extends State<LessonPage> {
   }
 
   Future<void> _markDone() async {
-    setState(() => _saving = true);
-    await LearningRepository.markLessonDone(widget.lesson.id);
-    if (!mounted) return;
     setState(() {
       _done = true;
       _saving = false;
     });
+    // 乐观更新：全局状态立即生效，云端后台同步
+    LearningState.instance.markDone(widget.lesson.id);
+    try {
+      final mods = await ContentLoader.modules();
+      final all = mods.expand((m) => m.lessons).toList();
+      final i = all.indexOf(widget.lesson.id);
+      if (i >= 0 && i + 1 < all.length && mounted) {
+        setState(() => _nextId = all[i + 1]);
+      }
+    } catch (_) {}
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('🎉 本节完成！进度已同步到云端')),
+      const SnackBar(content: Text('🎉 本节完成！进度已即时同步')),
     );
+  }
+
+  Future<void> _goNext() async {
+    final id = _nextId;
+    if (id == null) return;
+    try {
+      final next = await ContentLoader.lesson(id);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => LessonPage(lesson: next)));
+    } catch (_) {}
   }
 }
 

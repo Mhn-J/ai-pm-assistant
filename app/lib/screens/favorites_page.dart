@@ -73,9 +73,11 @@ class _FavoritesPageState extends State<FavoritesPage>
               .push(MaterialPageRoute(
                   builder: (_) => NewsDetailPage(item: items[i])))
               .then((_) => _load()),
-          onToggleFavorite: () async {
-            await NewsRepository.toggleFavorite(items[i]);
-            await _load();
+          onToggleFavorite: () {
+            // 乐观更新：立即移除并后台同步
+            final target = items[i];
+            setState(() => _items = List.of(items)..removeAt(i));
+            NewsRepository.toggleFavorite(target);
           },
         ),
       ),

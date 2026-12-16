@@ -107,27 +107,35 @@ class NewsRepository {
   static Future<bool> toggleFavorite(NewsItem item) async {
     final uid = _userId;
     if (uid.isEmpty) return item.isFavorite;
-    if (item.isFavorite) {
+    try {
+      if (item.isFavorite) {
+        await _client
+            .from('favorites')
+            .delete()
+            .eq('user_id', uid)
+            .eq('news_id', item.id);
+        return false;
+      }
       await _client
           .from('favorites')
-          .delete()
-          .eq('user_id', uid)
-          .eq('news_id', item.id);
-      return false;
+          .upsert({'user_id': uid, 'news_id': item.id});
+      return true;
+    } catch (_) {
+      return item.isFavorite;
     }
-    await _client
-        .from('favorites')
-        .upsert({'user_id': uid, 'news_id': item.id});
-    return true;
   }
 
   /// 标记已读。
   static Future<void> markRead(String newsId) async {
     final uid = _userId;
     if (uid.isEmpty) return;
-    await _client
-        .from('read_states')
-        .upsert({'user_id': uid, 'news_id': newsId});
+    try {
+      await _client
+          .from('read_states')
+          .upsert({'user_id': uid, 'news_id': newsId});
+    } catch (_) {
+      // 静默降级，下次加载自动校正
+    }
   }
 
   /// 获取当前用户昵称。

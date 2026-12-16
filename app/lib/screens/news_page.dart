@@ -234,22 +234,22 @@ class _NewsPageState extends State<NewsPage>
           final item = _items[i];
           return NewsCard(
             item: item,
-            onTap: () async {
-              final navigator = Navigator.of(context);
-              await NewsRepository.markRead(item.id);
-              if (!mounted) return;
+            onTap: () {
+              // 乐观更新：立即标记已读并打开，云端后台同步
               setState(() => _items[i] = item.copyWith(isRead: true));
-              await navigator.push(
-                MaterialPageRoute(builder: (_) => NewsDetailPage(item: item)),
-              );
-              if (mounted) setState(() {});
+              NewsRepository.markRead(item.id);
+              Navigator.of(context)
+                  .push(MaterialPageRoute(
+                      builder: (_) => NewsDetailPage(item: item)))
+                  .then((_) {
+                if (mounted) setState(() {});
+              });
             },
-            onToggleFavorite: () async {
-              final nowFav = await NewsRepository.toggleFavorite(item);
-              if (mounted) {
-                setState(() =>
-                    _items[i] = item.copyWith(isFavorite: nowFav));
-              }
+            onToggleFavorite: () {
+              // 乐观更新：立即切换，云端后台同步
+              setState(() => _items[i] =
+                  item.copyWith(isFavorite: !item.isFavorite));
+              NewsRepository.toggleFavorite(item);
             },
           );
         },
