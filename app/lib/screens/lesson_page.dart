@@ -267,10 +267,6 @@ class _LessonPageState extends State<LessonPage> {
         setState(() => _nextId = all[i + 1]);
       }
     } catch (_) {}
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('🎉 本节完成！进度已即时同步')),
-    );
   }
 
   Future<void> _goNext() async {
