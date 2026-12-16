@@ -182,6 +182,7 @@ class _DictionaryPageState extends State<DictionaryPage> {
                           final t = shown[i];
                           final m = _mastery[t.id] ?? 0;
                           final fav = _favorites.contains(t.id);
+                          final speak = TtsHelper.speakable(t.word);
                           final mColor = m == 2
                               ? Colors.green
                               : (m == 1 ? Colors.orange : theme.colorScheme.outline);
@@ -196,11 +197,13 @@ class _DictionaryPageState extends State<DictionaryPage> {
                                       style: const TextStyle(
                                           fontWeight: FontWeight.w600)),
                                 ),
-                                IconButton(
-                                  tooltip: '朗读',
-                                  icon: const Icon(Icons.volume_up, size: 20),
-                                  onPressed: () => TtsHelper.speak(t.word),
-                                ),
+                                if (speak != null)
+                                  IconButton(
+                                    tooltip: '朗读',
+                                    icon:
+                                        const Icon(Icons.volume_up, size: 20),
+                                    onPressed: () => TtsHelper.speak(speak),
+                                  ),
                                 IconButton(
                                   tooltip: '收藏',
                                   icon: Icon(
@@ -240,11 +243,13 @@ class _DictionaryPageState extends State<DictionaryPage> {
                                     onPressed: () => _masteryMenu(t),
                                   ),
                                   const Spacer(),
-                                  TextButton.icon(
-                                    icon: const Icon(Icons.volume_up, size: 16),
-                                    label: const Text('朗读'),
-                                    onPressed: () => TtsHelper.speak(t.word),
-                                  ),
+                                  if (speak != null)
+                                    TextButton.icon(
+                                      icon:
+                                          const Icon(Icons.volume_up, size: 16),
+                                      label: const Text('朗读'),
+                                      onPressed: () => TtsHelper.speak(speak),
+                                    ),
                                 ],
                               ),
                               if (t.lessons.isNotEmpty) ...[
