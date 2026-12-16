@@ -71,10 +71,11 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
           ],
         ),
         actions: [
-          TextButton.icon(
-              onPressed: () => TtsHelper.speak(t.word),
-              icon: const Icon(Icons.volume_up, size: 18),
-              label: const Text('朗读')),
+          if (TtsHelper.speakable(t.word) != null)
+            TextButton.icon(
+                onPressed: () => TtsHelper.speak(TtsHelper.speakable(t.word)!),
+                icon: const Icon(Icons.volume_up, size: 18),
+                label: const Text('朗读')),
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(), child: const Text('知道了')),
         ],
@@ -189,7 +190,19 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                   .toList(),
             ),
           ],
-          if (_item.lang == 'en') ...[
+          if ((_item.fullTextZh ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('全文（中文）',
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(color: theme.colorScheme.primary)),
+            const SizedBox(height: 6),
+            SelectableText(
+              _item.fullTextZh!,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.7),
+            ),
+          ],
+          if (_item.lang == 'en' &&
+              (_item.fullTextZh ?? '').trim().isEmpty) ...[
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
