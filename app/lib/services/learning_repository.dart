@@ -156,6 +156,27 @@ class LearningRepository {
     }
   }
 
+  static Future<int> weekMinutes() async {
+    if (!_configured) return 0;
+    final uid = _userId;
+    if (uid.isEmpty) return 0;
+    try {
+      final from = DateTime.now().subtract(const Duration(days: 7));
+      final rows = await _client
+          .from('checkins')
+          .select('minutes')
+          .eq('user_id', uid)
+          .gte('check_date', _fmt(from));
+      var sum = 0;
+      for (final r in (rows as List<dynamic>)) {
+        sum += ((r as Map)['minutes'] as num?)?.toInt() ?? 0;
+      }
+      return sum;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   static String _today() => _fmt(DateTime.now());
   static String _fmt(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
