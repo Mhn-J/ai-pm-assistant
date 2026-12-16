@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../services/app_settings.dart';
 import '../services/content_loader.dart';
 import '../services/content_updater.dart';
 import '../services/learning_repository.dart';
@@ -239,6 +240,34 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ],
                   ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('显示设置',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                ValueListenableBuilder<double>(
+                  valueListenable: AppSettings.fontSize,
+                  builder: (context, v, _) => SegmentedButton<double>(
+                    segments: const [
+                      ButtonSegment(value: 0.9, label: Text('小')),
+                      ButtonSegment(value: 1.0, label: Text('标准')),
+                      ButtonSegment(value: 1.15, label: Text('大')),
+                    ],
+                    selected: {v},
+                    onSelectionChanged: (s) =>
+                        AppSettings.setFontScale(s.first),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
