@@ -13,6 +13,7 @@ class NewsItem {
     this.summaryZh,
     this.fullTextEn,
     this.fullTextZh,
+    this.imageUrl,
     this.isFavorite = false,
     this.isRead = false,
   });
@@ -28,6 +29,7 @@ class NewsItem {
   final String lang;
   final String? fullTextEn;
   final String? fullTextZh;
+  final String? imageUrl;
   final DateTime pubDate;
   final bool isFavorite;
   final bool isRead;
@@ -59,6 +61,7 @@ class NewsItem {
       pubDate: pubDate,
       fullTextEn: fullTextEn,
       fullTextZh: fullTextZh ?? this.fullTextZh,
+      imageUrl: imageUrl,
       isFavorite: isFavorite ?? this.isFavorite,
       isRead: isRead ?? this.isRead,
     );
@@ -81,6 +84,7 @@ class NewsItem {
       lang: json['lang'] as String? ?? 'zh',
       fullTextEn: json['full_text_en'] as String?,
       fullTextZh: json['full_text_zh'] as String?,
+      imageUrl: json['image_url'] as String?,
       pubDate:
           DateTime.tryParse(json['pub_date'] as String? ?? '') ?? DateTime.now(),
       isFavorite: isFavorite,
