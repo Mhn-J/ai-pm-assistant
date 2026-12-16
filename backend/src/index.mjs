@@ -293,9 +293,13 @@ async function main() {
       pickUrl(mediaObj.content) ||
       pickUrl(mediaObj.thumbnail) ||
       (it.enclosure && it.enclosure.url ? it.enclosure.url : '');
-    let imageUrl = (mediaUrl || '').trim();
-    // 只要图片，过滤视频/其他文件
-    if (imageUrl && !/\.(jpe?g|png|webp|gif)(\?|$)/i.test(imageUrl)) imageUrl = '';
+    // 正文 HTML 中提取第一张图片（多数中文源图片嵌在正文里）
+    const imgMatch = /<img[^>]+src=["']([^"']+)["']/i.exec(String(rawFull || ''));
+    let imageUrl = (imgMatch ? imgMatch[1] : '') || (mediaUrl || '').trim();
+    // 过滤视频/音频/文档等非图片链接
+    if (imageUrl && /\.(mp4|mp3|m4a|webm|ogg|pdf|zip|docx?)(\?|$)/i.test(imageUrl)) {
+      imageUrl = '';
+    }
     return {
       source: it.feed.source,
       title,
