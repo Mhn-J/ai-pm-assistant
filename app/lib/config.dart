@@ -8,4 +8,7 @@ class AppConfig {
 
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  /// 网页版地址（网页端「更新」跳转目标）
+  static const String webUrl = 'https://mhn-j.github.io/ai-pm-assistant/';
 }
