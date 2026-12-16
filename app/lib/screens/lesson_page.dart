@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/lesson.dart';
+import '../services/ai_tutor.dart';
 import '../services/content_loader.dart';
 import '../services/learning_state.dart';
 
@@ -51,6 +52,11 @@ class _LessonPageState extends State<LessonPage> {
       appBar: AppBar(
         title: Text('第 ${lesson.id} 课'),
         actions: [
+          IconButton(
+            tooltip: '问 AI 导师',
+            icon: const Icon(Icons.support_agent),
+            onPressed: () => _askTutor(),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Chip(
@@ -250,7 +256,6 @@ class _LessonPageState extends State<LessonPage> {
   Future<void> _markDone() async {
     setState(() {
       _done = true;
-      _saving = false;
     });
     // 乐观更新：全局状态立即生效，云端后台同步
     LearningState.instance.markDone(widget.lesson.id);
@@ -277,6 +282,73 @@ class _LessonPageState extends State<LessonPage> {
       Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => LessonPage(lesson: next)));
     } catch (_) {}
+  }
+
+  Future<void> _askTutor() async {
+    final controller = TextEditingController();
+    final answer = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('问 AI 导师'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                hintText: '比如：这句话能再解释一遍吗？',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (v) => Navigator.of(ctx).pop(v),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text),
+              child: const Text('提问')),
+        ],
+      ),
+    );
+    if (answer == null || answer.trim().isEmpty || !mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(
+          child: Card(
+              child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 12),
+          Text('AI 导师思考中…'),
+        ]),
+      ))),
+    );
+    String result;
+    try {
+      result = await AiTutor.ask(lesson: widget.lesson, question: answer);
+    } catch (e) {
+      result = '提问失败：$e';
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(); // 关闭 loading
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('AI 导师'),
+        content: SingleChildScrollView(
+            child: SelectableText(result, style: const TextStyle(height: 1.6))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('关闭')),
+        ],
+      ),
+    );
   }
 }
 

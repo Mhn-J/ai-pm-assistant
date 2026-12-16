@@ -6,6 +6,7 @@ import '../models/news_item.dart';
 import '../services/content_loader.dart';
 import '../services/news_repository.dart';
 import '../services/translator.dart';
+import '../services/tts_helper.dart';
 import '../utils/time_format.dart';
 
 /// 资讯详情页：中文摘要 + 一键全文翻译 + 原文跳转。
@@ -70,6 +71,10 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
           ],
         ),
         actions: [
+          TextButton.icon(
+              onPressed: () => TtsHelper.speak(t.word),
+              icon: const Icon(Icons.volume_up, size: 18),
+              label: const Text('朗读')),
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(), child: const Text('知道了')),
         ],

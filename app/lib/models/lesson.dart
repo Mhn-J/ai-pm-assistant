@@ -184,18 +184,22 @@ class TermEntry {
     required this.word,
     required this.explain,
     required this.analogy,
+    this.lessons = const [],
   });
 
   final String id;
   final String word;
   final String explain;
   final String analogy;
+  final List<String> lessons;
 
   factory TermEntry.fromJson(Map<String, dynamic> j) => TermEntry(
         id: j['id'] as String? ?? '',
         word: j['word'] as String? ?? '',
         explain: j['explain'] as String? ?? '',
         analogy: j['analogy'] as String? ?? '',
+        lessons:
+            (j['lessons'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       );
 }
 
