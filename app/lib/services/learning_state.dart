@@ -11,6 +11,7 @@ class LearningState extends ChangeNotifier {
   Set<String> completed = {};
   Set<String> checkinDates = {};
   int todayMinutes = 0;
+  int weekMinutes = 0;
   bool initialized = false;
 
   static String todayStr() {
@@ -22,6 +23,7 @@ class LearningState extends ChangeNotifier {
     completed = await LearningRepository.completedLessons();
     checkinDates = await LearningRepository.checkinDates();
     todayMinutes = await LearningRepository.todayMinutes();
+    weekMinutes = await LearningRepository.weekMinutes();
     initialized = true;
     notifyListeners();
   }
