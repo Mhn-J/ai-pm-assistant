@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/app_settings.dart';
+import 'services/content_loader.dart';
 import 'services/content_updater.dart';
 import 'services/learning_state.dart';
 
@@ -21,10 +23,13 @@ Future<void> main() async {
   // 恢复本地缓存内容，并后台检查内容热更新
   await ContentUpdater.restoreRoot();
   if (AppConfig.isConfigured) {
-    ContentUpdater.checkAndUpdate();
+    ContentUpdater.checkAndUpdate().then((updated) {
+      if (updated) ContentLoader.resetCache();
+    });
   }
-  // 预加载全局学习状态
+  // 预加载全局学习状态与显示设置
   LearningState.instance.init();
+  await AppSettings.load();
   runApp(const AiPmApp());
   // 启动后自动检查新版本并提醒
   if (AppConfig.isConfigured) {
@@ -39,7 +44,8 @@ Future<void> _autoCheckAppUpdate() async {
     if (m == null) return;
     final info = await PackageInfo.fromPlatform();
     final remote = m['appVersion'] as String? ?? '';
-    if (remote.isNotEmpty && remote != info.version) {
+    final ignored = await ContentUpdater.ignoredVersion();
+    if (remote.isNotEmpty && remote != info.version && ignored != remote) {
       final ctx = navigatorKey.currentContext;
       if (ctx != null) ContentUpdater.promptUpdate(ctx);
     }
@@ -53,10 +59,18 @@ class AiPmApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AI 产品经理学习助手',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: navigatorKey,
+    return ValueListenableBuilder<double>(
+      valueListenable: AppSettings.fontSize,
+      builder: (context, scale, _) {
+        return MaterialApp(
+          title: 'AI 产品经理学习助手',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: navigatorKey,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF4F6DF5),
@@ -66,8 +80,10 @@ class AiPmApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF4F6DF5),
         brightness: Brightness.dark,
       ),
-      themeMode: ThemeMode.system,
-      home: const AuthGate(),
+          themeMode: ThemeMode.system,
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
