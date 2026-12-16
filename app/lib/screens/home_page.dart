@@ -226,7 +226,7 @@ class _HomePageState extends State<HomePage> {
                               ?.copyWith(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 10),
                       Text(
-                        '已完成 ${state.completed.length} / $totalLessons 节课 · 今日已学 ${state.todayMinutes} 分钟',
+                        '已完成 ${state.completed.length} / $totalLessons 节课 · 今日 ${state.todayMinutes} 分钟 · 本周 ${state.weekMinutes} 分钟',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 8),
