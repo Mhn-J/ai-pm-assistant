@@ -276,21 +276,24 @@ async function main() {
       typeof rawFull === 'string'
         ? stripHtml(rawFull)
         : stripHtml(rawFull?.html || rawFull?.text || '');
-    const enc = it.enclosure?.url || '';
-    const mediaRaw = it['media:content'];
-    let mediaUrl = '';
-    if (typeof mediaRaw === 'string') mediaUrl = mediaRaw;
-    else if (mediaRaw?.$?.url) mediaUrl = mediaRaw.$.url;
-    else if (Array.isArray(mediaRaw) && mediaRaw[0]?.$?.url)
-      mediaUrl = mediaRaw[0].$.url;
-    const thumbRaw = it['media:thumbnail'];
-    if (!mediaUrl && thumbRaw) {
-      if (typeof thumbRaw === 'string') mediaUrl = thumbRaw;
-      else if (thumbRaw?.$?.url) mediaUrl = thumbRaw.$.url;
-      else if (Array.isArray(thumbRaw) && thumbRaw[0]?.$?.url)
-        mediaUrl = thumbRaw[0].$.url;
-    }
-    let imageUrl = (enc || mediaUrl || '').trim();
+    // rss-parser 将 media 命名空间解析到 item.media 下
+    const pickUrl = (v) => {
+      if (!v) return '';
+      if (typeof v === 'string') return v;
+      if (v.$ && v.$.url) return v.$.url;
+      if (Array.isArray(v)) {
+        const f = v.find((x) => x && x.$ && x.$.url);
+        return f ? f.$.url : '';
+      }
+      if (v.url) return v.url;
+      return '';
+    };
+    const mediaObj = it.media || {};
+    const mediaUrl =
+      pickUrl(mediaObj.content) ||
+      pickUrl(mediaObj.thumbnail) ||
+      (it.enclosure && it.enclosure.url ? it.enclosure.url : '');
+    let imageUrl = (mediaUrl || '').trim();
     // 只要图片，过滤视频/其他文件
     if (imageUrl && !/\.(jpe?g|png|webp|gif)(\?|$)/i.test(imageUrl)) imageUrl = '';
     return {
