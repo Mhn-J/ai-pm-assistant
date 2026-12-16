@@ -160,6 +160,19 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
             ],
           ),
           const SizedBox(height: 16),
+          if ((_item.imageUrl ?? '').trim().isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                _item.imageUrl!,
+                width: double.infinity,
+                height: 180,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (_item.displaySummary.isNotEmpty) ...[
             Text(
               '内容摘要',
