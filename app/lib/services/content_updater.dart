@@ -102,6 +102,24 @@ class ContentUpdater {
     _contentRoot = await fs.restoreRoot();
   }
 
+  static const String _ignoreKey = 'ignore_app_version';
+
+  static Future<String?> ignoredVersion() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_ignoreKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> ignoreVersion(String v) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_ignoreKey, v);
+    } catch (_) {}
+  }
+
   static Future<String> downloadAndInstallApk(
       String url, void Function(double) onProgress) {
     return fs.downloadAndInstallApk(url, onProgress);
@@ -144,8 +162,11 @@ class ContentUpdater {
                 style: const TextStyle(height: 1.5))),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('稍后')),
+              onPressed: () async {
+                await ignoreVersion(remote);
+                if (ctx.mounted) Navigator.of(ctx).pop(false);
+              },
+              child: const Text('稍后（不再提醒此版本）')),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('立即更新')),
