@@ -283,7 +283,16 @@ async function main() {
     else if (mediaRaw?.$?.url) mediaUrl = mediaRaw.$.url;
     else if (Array.isArray(mediaRaw) && mediaRaw[0]?.$?.url)
       mediaUrl = mediaRaw[0].$.url;
-    const imageUrl = (enc || mediaUrl || '').trim();
+    const thumbRaw = it['media:thumbnail'];
+    if (!mediaUrl && thumbRaw) {
+      if (typeof thumbRaw === 'string') mediaUrl = thumbRaw;
+      else if (thumbRaw?.$?.url) mediaUrl = thumbRaw.$.url;
+      else if (Array.isArray(thumbRaw) && thumbRaw[0]?.$?.url)
+        mediaUrl = thumbRaw[0].$.url;
+    }
+    let imageUrl = (enc || mediaUrl || '').trim();
+    // 只要图片，过滤视频/其他文件
+    if (imageUrl && !/\.(jpe?g|png|webp|gif)(\?|$)/i.test(imageUrl)) imageUrl = '';
     return {
       source: it.feed.source,
       title,
