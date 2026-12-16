@@ -468,23 +468,40 @@ class _BlockView extends StatelessWidget {
           ),
         );
       case 'term':
-        return Container(
-          margin: const EdgeInsets.only(top: 8, bottom: 4),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(10),
+        return InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text('📖 ${block.w ?? '术语'}'),
+              content: SingleChildScrollView(
+                  child: Text(block.x ?? '',
+                      style: const TextStyle(height: 1.6))),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('知道了')),
+              ],
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('📖 ${block.w}',
-                  style: theme.textTheme.labelLarge
-                      ?.copyWith(color: theme.colorScheme.primary)),
-              const SizedBox(height: 4),
-              Text(block.x ?? '',
-                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
-            ],
+          child: Container(
+            margin: const EdgeInsets.only(top: 8, bottom: 4),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('📖 ${block.w}（点击查看）',
+                    style: theme.textTheme.labelLarge
+                        ?.copyWith(color: theme.colorScheme.primary)),
+                const SizedBox(height: 4),
+                Text(block.x ?? '',
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
+              ],
+            ),
           ),
         );
       case 'case':
