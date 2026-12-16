@@ -1,9 +1,6 @@
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../services/content_loader.dart';
@@ -95,30 +92,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _downloadLatestApp() async {
-    final m = _manifest;
-    String? url;
-    if (m != null) {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        url = m['apkUrl'] as String?;
-      } else if (defaultTargetPlatform == TargetPlatform.windows) {
-        url = m['windowsUrl'] as String?;
-      }
-    }
-    if (url == null || url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('暂未发布新版本安装包，当前已是最新版')));
-      return;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('正在下载最新安装包，请稍候…')));
-      final ok = await ContentUpdater.downloadAndInstallApk(url);
-      if (!ok && mounted) {
-        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      }
-    } else {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    }
+    await ContentUpdater.promptUpdate(context);
   }
 
   Future<void> _load() async {
