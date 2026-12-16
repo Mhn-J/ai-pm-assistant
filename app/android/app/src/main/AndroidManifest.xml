@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 联网权限：访问云端数据库与资讯（正式包必需） -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 应用内安装更新（Android 8+ 部分机型需要） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="AI PM 助手"
         android:name="${applicationName}"
