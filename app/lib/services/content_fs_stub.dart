@@ -5,4 +5,6 @@ Future<String?> writeAll(Map<String, List<int>> files) async => null;
 
 Future<String?> restoreRoot() async => null;
 
-Future<bool> downloadAndInstallApk(String url) async => false;
+Future<String> downloadAndInstallApk(
+        String url, void Function(double) onProgress) async =>
+    '当前平台不支持应用内安装，请用浏览器下载';
