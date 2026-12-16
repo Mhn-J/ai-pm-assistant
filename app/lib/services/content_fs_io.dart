@@ -45,21 +45,37 @@ Future<String?> restoreRoot() async {
 }
 
 /// 下载最新 APK 并唤起系统安装（仅安卓）。
-Future<bool> downloadAndInstallApk(String url) async {
+/// 返回 'ok' 表示已唤起安装；否则返回错误说明文字。
+Future<String> downloadAndInstallApk(
+    String url, void Function(double) onProgress) async {
   try {
-    final res = await http
-        .get(Uri.parse(url))
-        .timeout(const Duration(seconds: 300));
-    if (res.statusCode != 200) return false;
+    final client = http.Client();
+    final req = http.Request('GET', Uri.parse(url));
+    final res = await client.send(req).timeout(const Duration(seconds: 30));
+    if (res.statusCode != 200) {
+      client.close();
+      return '下载失败（HTTP ${res.statusCode}）';
+    }
+    final total = res.contentLength ?? 0;
+    var received = 0;
+    final bytes = <int>[];
+    await for (final chunk in res.stream) {
+      bytes.addAll(chunk);
+      received += chunk.length;
+      if (total > 0) onProgress(received / total);
+    }
+    client.close();
+    if (bytes.isEmpty) return '下载内容为空';
     final dir = await getTemporaryDirectory();
     final path =
         '${dir.path}${Platform.pathSeparator}ai-pm-assistant-update.apk';
-    await File(path).writeAsBytes(res.bodyBytes);
+    await File(path).writeAsBytes(bytes);
     final r = await OpenFilex.open(
         path,
         type: 'application/vnd.android.package-archive');
-    return r.type == ResultType.done;
-  } catch (_) {
-    return false;
+    if (r.type == ResultType.done) return 'ok';
+    return '无法唤起安装：${r.message}';
+  } catch (e) {
+    return '下载或安装出错：$e';
   }
 }
