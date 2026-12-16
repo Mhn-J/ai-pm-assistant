@@ -29,11 +29,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("keystore.p12")
+            storePassword = "aipm2026"
+            keyPassword = "aipm2026"
+            keyAlias = "aipm"
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // 正式签名：所有版本使用同一密钥，支持覆盖安装升级
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
