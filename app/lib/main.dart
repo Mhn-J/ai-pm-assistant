@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
@@ -6,6 +7,8 @@ import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/content_updater.dart';
 import 'services/learning_state.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +26,26 @@ Future<void> main() async {
   // 预加载全局学习状态
   LearningState.instance.init();
   runApp(const AiPmApp());
+  // 启动后自动检查新版本并提醒
+  if (AppConfig.isConfigured) {
+    _autoCheckAppUpdate();
+  }
+}
+
+Future<void> _autoCheckAppUpdate() async {
+  try {
+    await Future<void>.delayed(const Duration(seconds: 6));
+    final m = await ContentUpdater.manifest();
+    if (m == null) return;
+    final info = await PackageInfo.fromPlatform();
+    final remote = m['appVersion'] as String? ?? '';
+    if (remote.isNotEmpty && remote != info.version) {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null) ContentUpdater.promptUpdate(ctx);
+    }
+  } catch (_) {
+    // 静默
+  }
 }
 
 class AiPmApp extends StatelessWidget {
@@ -33,6 +56,7 @@ class AiPmApp extends StatelessWidget {
     return MaterialApp(
       title: 'AI 产品经理学习助手',
       debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF4F6DF5),
