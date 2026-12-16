@@ -142,6 +142,26 @@ async function translateWithMyMemory(texts) {
   return out;
 }
 
+async function translateFullTextGoogle(text) {
+  const out = [];
+  for (let i = 0; i < text.length; i += 4500) {
+    const chunk = text.slice(i, i + 4500);
+    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'q=' + encodeURIComponent(chunk),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const t = (data?.[0] || []).map((x) => x?.[0] ?? '').join('');
+    if (!t.trim()) throw new Error('空译文');
+    out.push(t);
+  }
+  return out.join('\n');
+}
+
 async function main() {
   const DRY_RUN = process.env.DRY_RUN === '1';
   if ((!SUPABASE_URL || !SUPABASE_SERVICE_KEY) && !DRY_RUN) {
@@ -269,6 +289,19 @@ async function main() {
       pub_date: toDate(it).toISOString(),
     };
   });
+
+  // 英文资讯全文翻译（服务端免费引擎，入库即译，用户无需 VPN 即可读中文全文）
+  let fullTranslated = 0;
+  for (const r of rows) {
+    if (r.lang !== 'en' || !r.full_text_en || r.full_text_zh) continue;
+    try {
+      r.full_text_zh = await translateFullTextGoogle(r.full_text_en);
+      fullTranslated++;
+    } catch (e) {
+      console.warn(`[全文翻译失败] ${r.source}: ${e.message}`);
+    }
+  }
+  if (fullTranslated > 0) console.log(`[全文翻译] ${fullTranslated} 篇`);
 
   if (DRY_RUN) {
     console.log(`[干跑] 共 ${rows.length} 条，前 10 条预览：`);
