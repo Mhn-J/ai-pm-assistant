@@ -276,6 +276,14 @@ async function main() {
       typeof rawFull === 'string'
         ? stripHtml(rawFull)
         : stripHtml(rawFull?.html || rawFull?.text || '');
+    const enc = it.enclosure?.url || '';
+    const mediaRaw = it['media:content'];
+    let mediaUrl = '';
+    if (typeof mediaRaw === 'string') mediaUrl = mediaRaw;
+    else if (mediaRaw?.$?.url) mediaUrl = mediaRaw.$.url;
+    else if (Array.isArray(mediaRaw) && mediaRaw[0]?.$?.url)
+      mediaUrl = mediaRaw[0].$.url;
+    const imageUrl = (enc || mediaUrl || '').trim();
     return {
       source: it.feed.source,
       title,
@@ -283,6 +291,7 @@ async function main() {
       summary,
       summary_zh: zh?.summary || null,
       full_text_en: fullText ? fullText.slice(0, 12000) : null,
+      image_url: imageUrl || null,
       link: it.link.trim(),
       category: categorize(title, it.feed.category || '行业动态'),
       lang: detectLang(title),
