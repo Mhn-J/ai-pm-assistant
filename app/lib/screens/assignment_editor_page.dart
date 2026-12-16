@@ -153,6 +153,33 @@ class _AssignmentEditorPageState extends State<AssignmentEditorPage> {
             ),
           ),
           const SizedBox(height: 12),
+          // 评分标准（提交前先看 AI 怎么评）
+          Card(
+            color: theme.colorScheme.tertiaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Icon(Icons.rule, size: 18,
+                        color: theme.colorScheme.onTertiaryContainer),
+                    const SizedBox(width: 6),
+                    Text('评分标准',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.onTertiaryContainer,
+                            fontWeight: FontWeight.w700)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(p.rubric,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onTertiaryContainer,
+                          height: 1.5)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           // 编辑器
           TextField(
             controller: _controller,
